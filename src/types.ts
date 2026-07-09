@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · types.ts
+ * Shared ArmorCode API type definitions.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 export type AcRecord = Record<string, unknown>;
 
 export type ArmorCodeCatalogClient = {

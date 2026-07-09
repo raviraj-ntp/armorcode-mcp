@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · config.ts
+ * Environment configuration loader.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 export type ArmorCodeConfig = {
   url: string;
   apiToken: string;

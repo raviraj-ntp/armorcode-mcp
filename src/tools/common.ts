@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · tools/common.ts
+ * Shared tool registration and response helpers.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 export function jsonResult(data: unknown): CallToolResult {

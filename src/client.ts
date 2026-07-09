@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · client.ts
+ * ArmorCode REST API client.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import fetch, { type RequestInit } from "node-fetch";
 import type { ArmorCodeConfig } from "./config.js";
 import type { AcRecord, FindingSearchOptions } from "./types.js";

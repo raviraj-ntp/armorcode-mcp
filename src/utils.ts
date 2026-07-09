@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · utils.ts
+ * Response parsing and list extraction utilities.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import type { AcRecord } from "./types.js";
 
 export function listContent(data: unknown): AcRecord[] {

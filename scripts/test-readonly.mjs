@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · scripts/test-readonly.mjs
+ * Read-only integration smoke test script.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import { ArmorCodeClient } from "../dist/client.js";
 import { loadConfig } from "../dist/config.js";
 

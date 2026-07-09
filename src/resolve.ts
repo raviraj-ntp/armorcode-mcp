@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · resolve.ts
+ * Product and subproduct name resolution helpers.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import type { ArmorCodeCatalogClient } from "./types.js";
 import { listContent } from "./utils.js";
 

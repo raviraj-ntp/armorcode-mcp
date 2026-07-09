@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · findingDetail.ts
+ * Finding detail formatting helpers.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import type { AcRecord } from "./types.js";
 import { listContent } from "./utils.js";
 

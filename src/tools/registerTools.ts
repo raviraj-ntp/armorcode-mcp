@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · tools/registerTools.ts
+ * MCP tool registry for ArmorCode workflows.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { ArmorCodeClient } from "../client.js";

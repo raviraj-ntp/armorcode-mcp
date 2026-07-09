@@ -1,3 +1,10 @@
+/**
+ * @raviraj87/armorcode-mcp · findingFilters.ts
+ * Finding search filter normalization helpers.
+ *
+ * Copyright (c) 2026 Ravi Raj · MIT License · see LICENSE
+ */
+
 import type { AcRecord } from "./types.js";
 
 export function normalizeSeverityList(values: string[]): string[] {
