@@ -14,6 +14,7 @@ export function listContent(data: unknown): AcRecord[] {
     if (Array.isArray(o.content)) return o.content as AcRecord[];
     if (Array.isArray(o.data)) return o.data as AcRecord[];
     const nested = o.data as AcRecord | undefined;
+    if (nested && Array.isArray(nested.content)) return nested.content as AcRecord[];
     if (nested && Array.isArray(nested.findings)) return nested.findings as AcRecord[];
   }
   return [];

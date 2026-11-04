@@ -41,7 +41,7 @@ const client = new ArmorCodeClient(config);
 
 const server = new McpServer({
   name: "armorcode-mcp",
-  version: "1.0.0",
+  version: "1.3.0",
 });
 
 registerArmorCodeTools(server, client);

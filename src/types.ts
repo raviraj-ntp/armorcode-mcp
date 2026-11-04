@@ -22,6 +22,8 @@ export type FindingSearchOptions = {
   tags?: string[];
   size?: number;
   afterKey?: number;
+  /** Pre-built /api/findings filters (AQL or findings URL). */
+  filters?: AcRecord;
   /** Client-side: exclude findings that already have this tag prefix */
   excludeTagPrefix?: string;
   /** Client-side: keep findings whose foundOn is within N days (matches AQL FindingAge) */

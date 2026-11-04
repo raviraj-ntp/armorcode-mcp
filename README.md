@@ -40,7 +40,7 @@ Local MCP server for **ArmorCode** — finding triage, scans, exceptions, risk s
 ### Findings
 | Tool | Purpose |
 |------|---------|
-| `armorcode_search_findings` | Search/filter findings |
+| `armorcode_search_findings` | Search/filter findings. `aql` or a findings `url` (`filters` in the hash) |
 | `armorcode_get_finding` | Full finding detail |
 | `armorcode_get_finding_events` | Audit trail |
 | `armorcode_get_findings_stats` | Counts by severity/status |

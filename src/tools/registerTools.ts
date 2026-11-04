@@ -13,6 +13,7 @@ import type { AcRecord } from "../types.js";
 import { resolveProductId, resolveProductSubproduct, resolveSubproductId } from "../resolve.js";
 import { jsonResult, resolveWriteMode, splitCsv } from "./common.js";
 import { hasTagPrefix, productExploitabilityTag } from "../findingFilters.js";
+import { aqlToFilters, parseAql, parseFindingsUrl } from "../query.js";
 
 function findingsFromSearch(data: unknown): AcRecord[] {
   if (data && typeof data === "object") {
@@ -68,8 +69,10 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
     {
       title: "Search Findings",
       description:
-        "Search/filter ArmorCode findings. Severity and excludeTagPrefix are applied client-side when server filters fail. Use fetchAll=true to paginate.",
+        "Search/filter ArmorCode findings. Pass aql (status = Open AND severity IN (High,Critical) AND source = Wiz) or a findings page url; filters are read from the URL hash. Product and subproduct names in AQL are resolved to ids. Severity and excludeTagPrefix are also applied client-side. Use fetchAll=true to paginate.",
       inputSchema: {
+        aql: z.string().optional(),
+        url: z.string().optional(),
         productName: z.string().optional(),
         subproductName: z.string().optional(),
         severity: z.string().optional(),
@@ -86,6 +89,8 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
       },
     },
     async ({
+      aql,
+      url,
       productName,
       subproductName,
       severity,
@@ -100,11 +105,27 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
       excludeTagPrefix,
       findingAgeDays,
     }) => {
+      const warnings: string[] = [];
+      let filters: AcRecord | undefined;
+      let groupBy: unknown;
+      if (url) {
+        const parsed = parseFindingsUrl(url);
+        filters = parsed.filters;
+        groupBy = parsed.groupBy;
+      }
+      if (aql) {
+        const resolved = await aqlToFilters(client, parseAql(aql));
+        warnings.push(...resolved.warnings);
+        filters = { ...(filters ?? {}), ...resolved.filters };
+      }
       const { productIds, subproductIds } = await resolveProductSubproduct(client, productName ?? "", subproductName ?? "");
+      const severityValues = splitCsv(severity ?? "");
+      const presetSeverity = Array.isArray(filters?.severity) ? filters.severity.map(String) : [];
       const searchOpts = {
+        filters,
         productIds,
         subproductIds,
-        severity: splitCsv(severity ?? ""),
+        severity: severityValues ?? presetSeverity,
         status: splitCsv(status ?? ""),
         sourceTools: sourceTool ? [sourceTool] : undefined,
         tags: splitCsv(tags ?? ""),
@@ -114,6 +135,7 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
         excludeTagPrefix: excludeTagPrefix ?? undefined,
         findingAgeDays: findingAgeDays ?? undefined,
       };
+      const queryMeta = { appliedFilters: filters, groupBy, warnings };
 
       if (fetchAll) {
         const result = await client.searchFindingsAll({ ...searchOpts, maxPages: maxPages ?? 20, size: pageSize ?? 100 });
@@ -122,6 +144,7 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
           returned: findings.length,
           pagesFetched: result.pagesFetched,
           totalFetched: result.totalFetched,
+          ...queryMeta,
           findings,
         });
       }
@@ -135,6 +158,7 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
         findings,
         afterKey: meta.afterKey,
         clientFiltered: meta.clientFiltered ?? false,
+        ...queryMeta,
       });
     },
   );

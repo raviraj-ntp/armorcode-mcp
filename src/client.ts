@@ -48,7 +48,7 @@ export class ArmorCodeClient {
   // --- Findings ---
 
   async searchFindings(opts: FindingSearchOptions = {}): Promise<unknown> {
-    const filters: AcRecord = {};
+    const filters: AcRecord = { ...(opts.filters ?? {}) };
     if (opts.productIds?.length) filters.product = opts.productIds;
     if (opts.subproductIds?.length) filters.subProduct = opts.subproductIds;
     // Severity server-side filter is unreliable on many tenants — applied client-side below.
