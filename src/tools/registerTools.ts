@@ -7,7 +7,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { ArmorCodeClient } from "../client.js";
+import { proposeStatusRoute, type ArmorCodeClient } from "../client.js";
 import { buildFindingDetail, listContent } from "../findingDetail.js";
 import type { AcRecord } from "../types.js";
 import { resolveProductId, resolveProductSubproduct, resolveSubproductId } from "../resolve.js";
@@ -200,6 +200,97 @@ export function registerArmorCodeTools(server: McpServer, client: ArmorCodeClien
   statusTool("armorcode_triage_finding", "Triage Finding", "TRIAGE", (id, r, n) => client.triageFinding(id, r, n));
   statusTool("armorcode_mitigate_finding", "Mitigate Finding", "MITIGATED", (id, r, n) => client.mitigateFinding(id, r, n));
   statusTool("armorcode_suppress_finding", "Suppress Finding", "SUPPRESSED", (id, r, n) => client.suppressFinding(id, r, n));
+
+  server.registerTool(
+    "armorcode_propose_status",
+    {
+      title: "Propose Status Change",
+      description:
+        "Propose a finding status change through ArmorCode's approval flow (PUT /api/mcp/propose) instead of applying it directly. dryRun defaults true.",
+      inputSchema: {
+        findingId: z.number().int().positive(),
+        status: z.enum(["OPEN", "CONFIRMED", "ACCEPTRISK", "FALSEPOSITIVE", "MITIGATED", "SUPPRESSED", "TRIAGE", "IN_PROGRESS", "CONTROLLED"]),
+        reason: z.string().min(1).describe("Justification for the proposed status (required)"),
+        notes: z.string().min(1).describe("Detailed note supporting the proposal (required)"),
+        dryRun: z.boolean().optional(),
+      },
+    },
+    async ({ findingId, status, reason, notes, dryRun }) => {
+      const { dryRun: dry, notice } = resolveWriteMode(dryRun, client.writeEnabled);
+      const payload = { finding_id: findingId, proposed_status: status, reason: reason ?? "", notes: notes ?? "", endpoint: `PUT /api/${proposeStatusRoute(status)}` };
+      if (dry) return jsonResult({ success: true, dry_run: true, notice, ...payload });
+      return jsonResult({ success: true, ...payload, response: await client.proposeStatus(findingId, status, reason ?? "", notes ?? "") });
+    },
+  );
+
+  server.registerTool(
+    "armorcode_propose_change",
+    {
+      title: "Propose Change",
+      description:
+        "Propose a non-status change through ArmorCode's approval flow. change: BLOCKED (accept-risk, reason defaults to 'Fix Unavailable'), SEVERITY (value), CATEGORY (value), DUE_DATE (value, ISO date-time), OWNER (ownerId, optional ownerName; defaults to the token owner), BASIC_INFO (productId, optional subProductId/environmentId). dryRun defaults true.",
+      inputSchema: {
+        findingId: z.number().int().positive(),
+        change: z.enum(["BLOCKED", "SEVERITY", "CATEGORY", "DUE_DATE", "OWNER", "BASIC_INFO"]),
+        value: z.string().optional(),
+        ownerId: z.number().int().positive().optional(),
+        ownerName: z.string().optional(),
+        productId: z.number().int().positive().optional(),
+        subProductId: z.number().int().positive().optional(),
+        environmentId: z.number().int().positive().optional(),
+        reason: z.string().optional(),
+        notes: z.string().optional(),
+        dryRun: z.boolean().optional(),
+      },
+    },
+    async ({ findingId, change, value, ownerId, ownerName, productId, subProductId, environmentId, reason, notes, dryRun }) => {
+      const { dryRun: dry, notice } = resolveWriteMode(dryRun, client.writeEnabled);
+      const notesText = notes ?? "";
+      let route: string;
+      let body: AcRecord;
+
+      switch (change) {
+        case "BLOCKED":
+          route = "propose-accept-risk";
+          body = { reason: reason || "Fix Unavailable", notes: notesText };
+          break;
+        case "SEVERITY": {
+          const severity = (value ?? "").toUpperCase();
+          if (!["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL", "UNKNOWN"].includes(severity)) return jsonResult({ error: "SEVERITY needs value: INFO, LOW, MEDIUM, HIGH, CRITICAL or UNKNOWN" });
+          route = "propose-severity";
+          body = { severity, reason: reason ?? "", notes: notesText };
+          break;
+        }
+        case "CATEGORY":
+          if (!value) return jsonResult({ error: "CATEGORY needs value" });
+          route = "propose-category";
+          body = { category: value, reason: reason ?? "", notes: notesText };
+          break;
+        case "DUE_DATE":
+          if (!value || Number.isNaN(Date.parse(value))) return jsonResult({ error: "DUE_DATE needs value as ISO date-time, e.g. 2026-12-31T00:00:00Z" });
+          route = "propose-due-date";
+          body = { dueDate: new Date(value).toISOString(), reason: reason ?? "", notes: notesText };
+          break;
+        case "OWNER": {
+          const me = ownerId ? undefined : ((await client.getCurrentUser()) as AcRecord);
+          const id = ownerId ?? Number(me?.id);
+          if (!Number.isFinite(id) || id <= 0) return jsonResult({ error: "OWNER could not resolve a user id" });
+          route = "propose-assignee";
+          body = { assignee: { id, name: ownerName ?? String(me?.displayName ?? "") }, reason: reason ?? "", notes: notesText };
+          break;
+        }
+        case "BASIC_INFO":
+          if (!productId) return jsonResult({ error: "BASIC_INFO needs productId" });
+          route = "propose-basic-change";
+          body = { productId, subProductId, environmentId, reason: reason ?? "", notes: notesText };
+          break;
+      }
+
+      const payload = { finding_id: findingId, change, endpoint: `PUT /api/${route}/${findingId}`, body };
+      if (dry) return jsonResult({ success: true, dry_run: true, notice, ...payload });
+      return jsonResult({ success: true, ...payload, response: await client.proposeChange(findingId, route, body) });
+    },
+  );
 
   server.registerTool(
     "armorcode_block_finding",

@@ -18,6 +18,25 @@ import {
 type QueryValue = string | number | boolean | string[] | number[] | undefined;
 type QueryParams = Record<string, QueryValue>;
 
+/** Per-status propose routes, matching the UI's request shape (see /api/propose-*). */
+const PROPOSE_STATUS_ROUTES: Record<string, string> = {
+  OPEN: "propose-open",
+  CONFIRMED: "propose-confirmed",
+  ACCEPTRISK: "propose-accept-risk",
+  FALSEPOSITIVE: "propose-false-positive",
+  MITIGATED: "propose-mitigated",
+  SUPPRESSED: "propose-suppressed",
+  TRIAGE: "propose-triage",
+  IN_PROGRESS: "propose-InProgress",
+  CONTROLLED: "propose-controlled",
+};
+
+export function proposeStatusRoute(status: string): string {
+  const route = PROPOSE_STATUS_ROUTES[status.toUpperCase()];
+  if (!route) throw new Error(`No propose route for status ${status}`);
+  return route;
+}
+
 export class ArmorCodeClient {
   constructor(private readonly config: ArmorCodeConfig) {}
 
@@ -186,6 +205,27 @@ export class ArmorCodeClient {
 
   async bulkFalsePositive(findingIds: number[], reason = "", notes = ""): Promise<unknown> {
     return this.put("/user/findings/bulk/false-positive", { ...this.statusBody(reason, notes), findingIds });
+  }
+
+  /** Routes a status change through ArmorCode's approval flow instead of applying it directly. */
+  async proposeStatus(findingId: number, status: string, reason = "", notes = ""): Promise<unknown> {
+    const route = proposeStatusRoute(status);
+    return this.put(`/api/${route}`, {
+      findingFilterRequest: { filters: { id_term: [findingId] }, ignoreMitigated: null },
+      reason,
+      notes,
+      unSupress: false,
+    });
+  }
+
+  /** Profile of the token owner (id, email, displayName). */
+  async getCurrentUser(): Promise<unknown> {
+    return this.get("/user/details");
+  }
+
+  /** Posts a proposal to a per-field propose route, e.g. propose-severity or propose-accept-risk. */
+  async proposeChange(findingId: number, route: string, body: AcRecord): Promise<unknown> {
+    return this.put(`/api/${route}/${findingId}`, body);
   }
 
   async addComment(findingId: number, note: string): Promise<unknown> {
